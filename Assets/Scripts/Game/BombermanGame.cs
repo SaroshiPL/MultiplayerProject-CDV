@@ -35,7 +35,7 @@ public class BombermanGame : NetworkBehaviour
     public Sprite playerTwoSprite;
     public Sprite playerThreeSprite;
     public Sprite playerFourSprite;
-    
+    public bool restartInProgress = false;
     [Header("Player Animations")]
     public BombermanPlayerAnimationSet[] playerAnimationSets =
     {
@@ -103,18 +103,6 @@ public class BombermanGame : NetworkBehaviour
     
     public float CellSize => cellSize;
     
-    
-    private void Update()
-    {
-        
-        // Only the host can restart the round.
-        if (IsSpawned && IsServer &&
-            IsRoundOver && Input.GetKeyDown(KeyCode.R))
-        {
-            RestartRoundServer();
-        }
-    }
-    
     private void LogNetworkPrefabHash(
         GameObject prefab,
         string prefabName)
@@ -146,10 +134,14 @@ public class BombermanGame : NetworkBehaviour
         //);
     }
     
+    
     private void RestartRoundServer()
     {
-        if (!IsServer)
+        
+        if (!IsServer || restartInProgress)
             return;
+
+        restartInProgress = true;
 
         foreach (BombermanBomb bomb in
                  new List<BombermanBomb>(activeBombs.Values))
@@ -211,6 +203,11 @@ public class BombermanGame : NetworkBehaviour
         else if (arenaSeed.Value != 0)
         {
             InitializeRound(arenaSeed.Value);
+        }
+        
+        if (SessionMenagers.Instance != null)
+        {
+            SessionMenagers.Instance.BeginGameMonitoring();
         }
     }
 
@@ -1081,7 +1078,7 @@ private void ApplyExplosionClientRpc(
 
     public void RequestRestart()
     {
-        if (!IsSpawned || !IsServer || !IsRoundOver)
+        if (!IsSpawned || !IsServer || restartInProgress)
             return;
 
         RestartRoundServer();
@@ -1341,43 +1338,5 @@ private void ApplyExplosionClientRpc(
 
         cam.backgroundColor =
             new Color(0.055f, 0.065f, 0.09f);
-    }
-    
-    // --------------------------------------------------
-    // SIMPLE HUD
-    // --------------------------------------------------
-
-    private void OnGUI()
-    {
-        GUI.Box(
-            new Rect(12, 12, 390, 112),
-            "BOMB IT"
-        );
-
-        GUI.Label(
-            new Rect(25, 42, 360, 20),
-            "MOVEMENT: WASD"
-        );
-
-        GUI.Label(
-            new Rect(25, 64, 360, 20),
-            "PLACE BOMB: SPACE"
-        );
-
-        if (IsRoundOver)
-        {
-            string result = winnerPlayerId.Value == -1
-                ? "DRAW!"
-                : $"PLAYER {winnerPlayerId.Value} WINS!";
-
-            string restartMessage = IsServer
-                ? "\nPress R to play again."
-                : "\nWaiting for host to restart.";
-
-            GUI.Box(
-                new Rect(12, 135, 390, 65),
-                result + restartMessage
-            );
-        }
     }
 }

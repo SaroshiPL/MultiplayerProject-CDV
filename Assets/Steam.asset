@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Steam
   m_EditorClassIdentifier: 
   Name: STEAM
-  ConnectionType: 0
+  ConnectionType: 3
   ConnectionMode: 0
   ListenIpAddress: 127.0.0.1
   PublishIpAddress: 127.0.0.1

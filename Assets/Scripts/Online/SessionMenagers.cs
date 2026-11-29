@@ -18,7 +18,6 @@ public class SessionMenagers : MonoBehaviour
         }
 
         Instance = this;
-
         DontDestroyOnLoad(gameObject);
     }
     

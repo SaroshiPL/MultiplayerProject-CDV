@@ -1,5 +1,9 @@
 fileFormatVersion: 2
+<<<<<<< Updated upstream
 guid: 00015a36fad9fd343859bf8c92cb39d8
+=======
+guid: 826240303ec53f540a60decb53f89db2
+>>>>>>> Stashed changes
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []

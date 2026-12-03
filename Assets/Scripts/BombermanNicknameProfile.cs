@@ -4,58 +4,55 @@ using UnityEngine;
 
 public static class BombermanNicknameProfile
 {
-    private const string NicknameKey = "Bomberman_Nickname";
-
-    private static string currentNickname;
-    private static bool initialized;
+    private const string NicknameKey = "Playernickname";
+    private static string _currentNickname;
+    private static bool _initialized;
 
     public static string CurrentNickname => GetNickname();
-
-    [RuntimeInitializeOnLoadMethod(
-        RuntimeInitializeLoadType.SubsystemRegistration)]
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reset()
     {
-        currentNickname = null;
-        initialized = false;
+        _currentNickname = null;
+        _initialized = false;
     }
 
     public static string GetNickname()
     {
-        if (initialized)
-            return currentNickname;
+        if (_initialized)
+            return _currentNickname;
 
         // Command-line override for local multiplayer testing.
         string commandLineNickname = GetCommandLineNickname();
 
         if (!string.IsNullOrWhiteSpace(commandLineNickname))
         {
-            currentNickname = CleanNickname(commandLineNickname);
+            _currentNickname = CleanNickname(commandLineNickname);
         }
         else
         {
-            currentNickname = PlayerPrefs.GetString(
+            _currentNickname = PlayerPrefs.GetString(
                 NicknameKey,
                 ""
             );
         }
 
         // Generate a default nickname if none exists.
-        if (string.IsNullOrWhiteSpace(currentNickname))
+        if (string.IsNullOrWhiteSpace(_currentNickname))
         {
-            currentNickname =
+            _currentNickname =
                 "Player" + UnityEngine.Random.Range(1000, 9999);
 
             PlayerPrefs.SetString(
                 NicknameKey,
-                currentNickname
+                _currentNickname
             );
 
             PlayerPrefs.Save();
         }
 
-        initialized = true;
+        _initialized = true;
 
-        return currentNickname;
+        return _currentNickname;
     }
 
     public static bool SetNickname(string nickname)
@@ -65,12 +62,12 @@ public static class BombermanNicknameProfile
         if (string.IsNullOrWhiteSpace(nickname))
             return false;
 
-        currentNickname = nickname;
-        initialized = true;
+        _currentNickname = nickname;
+        _initialized = true;
 
         PlayerPrefs.SetString(
             NicknameKey,
-            currentNickname
+            _currentNickname
         );
 
         PlayerPrefs.Save();

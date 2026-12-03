@@ -1,55 +1,43 @@
-
+using Game;
 using UnityEngine;
 using Unity.Netcode;
 
 [RequireComponent(typeof(NetworkObject))]
 public class BombermanBomb : NetworkBehaviour
 {
-    [Header("Sprite Size")]
-    [SerializeField] private float spriteWorldHeight = 0.72f;
+    [SerializeField] private float bombspriteWorldHeight = 0.72f;
 
-    private Transform spriteTransform;
+    private Transform _spriteTransform;
     
     public Vector2Int Cell { get; private set; }
-
     public BombermanPlayer Owner { get; private set; }
 
     public int BlastRange { get; private set; }
 
     public bool HasExploded { get; private set; }
 
-    private BombermanGame game;
+    private BombermanGame _game;
 
-    private float fuseTimer;
+    private float _fuseTimer;
 
-    private SpriteRenderer spriteRenderer;
+    private SpriteRenderer _spriteRenderer;
 
-    private Vector3 originalScale;
+    private Vector3 _originalScale;
 
-    public void ServerInitialize(
-        BombermanGame manager,
-        BombermanPlayer owner,
-        Vector2Int cell,
-        float fuseDuration,
-        int blastRange)
+    public void ServerInitialize(BombermanGame manager, BombermanPlayer owner, Vector2Int cell, float fuseDuration, int blastRange)
     {
-        game = manager;
-
+        _game = manager;
         Owner = owner;
         Cell = cell;
-
-        fuseTimer = fuseDuration;
+        _fuseTimer = fuseDuration;
         BlastRange = Mathf.Max(1, blastRange);
-
         HasExploded = false;
-
-        transform.position = game.CellToWorld(cell);
+        transform.position = _game.CellToWorld(cell);
     }
 
     public override void OnNetworkSpawn()
     {
-        game = FindFirstObjectByType<BombermanGame>();
-
+        _game = FindFirstObjectByType<BombermanGame>();
         CreateVisual();
     }
 
@@ -58,31 +46,26 @@ public class BombermanBomb : NetworkBehaviour
         if (!IsSpawned || HasExploded)
             return;
 
-        if (spriteRenderer != null)
+        if (_spriteRenderer != null)
         {
-            float pulse =
-                1f + Mathf.Sin(Time.time * 12f) * 0.07f;
-
-            spriteRenderer.transform.localScale =
-                originalScale * pulse;
+            float pulse = 1f + Mathf.Sin(Time.time * 12f) * 0.07f;
+            _spriteRenderer.transform.localScale = _originalScale * pulse;
         }
 
-        if (game == null)
+        if (_game == null)
         {
-            game = FindFirstObjectByType<BombermanGame>();
-
+            _game = FindFirstObjectByType<BombermanGame>();
             UpdateBombAppearance();
         }
         
-        // Fuse is controlled exclusively by the server.
-        if (!IsServer || game == null || game.IsRoundOver)
+        if (!IsServer || _game == null || _game.IsRoundOver)
             return;
 
-        fuseTimer -= Time.deltaTime;
+        _fuseTimer -= Time.deltaTime;
 
-        if (fuseTimer <= 0f)
+        if (_fuseTimer <= 0f)
         {
-            game.ExplodeBomb(this);
+            _game.ExplodeBomb(this);
         }
     }
 
@@ -93,30 +76,23 @@ public class BombermanBomb : NetworkBehaviour
 
     private void CreateVisual()
     {
-        GameObject visual = new GameObject("Bomb Sprite");
+        GameObject visual = new GameObject("VisualSprite_Bomb");
 
         visual.transform.SetParent(transform, false);
-
-        spriteTransform = visual.transform;
-
-        spriteRenderer =
-            visual.AddComponent<SpriteRenderer>();
-
-        spriteRenderer.sortingOrder = 20;
-
+        _spriteTransform = visual.transform;
+        _spriteRenderer = visual.AddComponent<SpriteRenderer>();
+        _spriteRenderer.sortingOrder = 20;
         visual.AddComponent<SpriteBillboard>();
-
         UpdateBombAppearance();
     }
     
     private void UpdateBombAppearance()
     {
-        if (spriteRenderer == null || game == null)
+        if (_spriteRenderer == null || _game == null)
             return;
 
-        Sprite selectedSprite = game.GetBombSprite();
-
-        spriteRenderer.sprite = selectedSprite;
+        Sprite selectedSprite = _game.GetBombSprite();
+        _spriteRenderer.sprite = selectedSprite;
 
         if (selectedSprite == null)
             return;
@@ -126,13 +102,9 @@ public class BombermanBomb : NetworkBehaviour
         if (originalHeight <= 0.0001f)
             return;
 
-        float scale = spriteWorldHeight / originalHeight;
-
-        spriteTransform.localScale = Vector3.one * scale;
-
-        spriteTransform.localPosition =
-            new Vector3(0f, spriteWorldHeight * 0.5f, 0f);
-
-        originalScale = spriteTransform.localScale;
+        float scale = bombspriteWorldHeight / originalHeight;
+        _spriteTransform.localScale = Vector3.one * scale;
+        _spriteTransform.localPosition = new Vector3(0f, bombspriteWorldHeight * 0.5f, 0f);
+        _originalScale = _spriteTransform.localScale;
     }
 }

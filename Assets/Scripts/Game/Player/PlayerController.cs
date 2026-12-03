@@ -1,6 +1,4 @@
 using UnityEngine;
-using System.Collections;
-using System.Collections.Generic;
 
 [RequireComponent (typeof(Rigidbody))]
 public class PlayerController : MonoBehaviour {
@@ -8,14 +6,11 @@ public class PlayerController : MonoBehaviour {
     public float movementSpeed = 5.0f;
 
     [SerializeField] private float cooldown;
-    void Start () {
-         
-    }
-     
+
     void Update ()
     {
 
-        cooldown++;
+        cooldown++; 
         Mathf.Lerp(0, 100, cooldown);
         
         Rigidbody rigidbody = GetComponent<Rigidbody>();
@@ -41,11 +36,6 @@ public class PlayerController : MonoBehaviour {
     void BombPutting()
     {
         if (cooldown == 100)
-        {
-            Debug.Log("Bomb is putting");
             cooldown = 0;
-        }
-            
-        
     }
 }

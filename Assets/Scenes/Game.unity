@@ -152,10 +152,10 @@ RectTransform:
   - {fileID: 1338747861}
   m_Father: {fileID: 221489059}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 275, y: -247.952}
-  m_SizeDelta: {x: 526, y: 122.7639}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 122.7639}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &105920633
 MonoBehaviour:
@@ -201,7 +201,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &221489059
 RectTransform:
   m_ObjectHideFlags: 0
@@ -316,10 +316,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 221489059}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 275, y: -84.95203}
-  m_SizeDelta: {x: 526, y: 145.904}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 145.904}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &349681252
 MonoBehaviour:
@@ -1244,9 +1244,9 @@ RectTransform:
   - {fileID: 509355157}
   m_Father: {fileID: 105920632}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 387, y: -61.38195}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 160, y: 80.0358}
   m_Pivot: {x: 0.49999997, y: 0.5}
 --- !u!114 &1338747862
@@ -1293,9 +1293,9 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
+      - m_Target: {fileID: 1089407815}
         m_TargetAssemblyTypeName: BombermanGameUI, Assembly-CSharp
-        m_MethodName: QuitGame
+        m_MethodName: LeaveGame
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -1910,13 +1910,13 @@ MonoBehaviour:
     - {fileID: 21300000, guid: a52f899e94987ae498d4313c493ddf10, type: 3}
     - {fileID: 21300000, guid: a5cb6b3d604531245b4f68f5b9c893ed, type: 3}
     left:
-    - {fileID: 21300000, guid: 03c26ecef01c44a4799843915a2cf73c, type: 3}
-    - {fileID: 21300000, guid: 021a1bc0ab01f5d4f844752d0ebe5efd, type: 3}
-    - {fileID: 21300000, guid: 0b72159ff174e8940921c473717d08ba, type: 3}
-    right:
     - {fileID: 21300000, guid: 511839dc98332ab449d5500282ad81d1, type: 3}
     - {fileID: 21300000, guid: bc38f7fd91daba8459afd35db397c289, type: 3}
     - {fileID: 21300000, guid: 2c2ed2b80bc5b514ea46ea1d78a46268, type: 3}
+    right:
+    - {fileID: 21300000, guid: 03c26ecef01c44a4799843915a2cf73c, type: 3}
+    - {fileID: 21300000, guid: 021a1bc0ab01f5d4f844752d0ebe5efd, type: 3}
+    - {fileID: 21300000, guid: 0b72159ff174e8940921c473717d08ba, type: 3}
   playerAnimationFPS: 8
   bombSprite: {fileID: 21300000, guid: e6a0b4db8e2638848bdf7a4cafe735a2, type: 3}
 --- !u!4 &1732034441
@@ -2249,9 +2249,9 @@ RectTransform:
   - {fileID: 1594416805}
   m_Father: {fileID: 105920632}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 139, y: -61.38195}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 160, y: 80.0358}
   m_Pivot: {x: 0.49999997, y: 0.5}
 --- !u!114 &2044185439

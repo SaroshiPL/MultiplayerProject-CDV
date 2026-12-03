@@ -5,11 +5,10 @@ using Unity.Services.Authentication;
 
 public class BombermanNicknameUI : MonoBehaviour
 {
-    [Header("UI")]
     [SerializeField] private TMP_InputField nicknameInput;
     [SerializeField] private TMP_Text statusText;
 
-    private bool saving;
+    private bool _saving;
 
     private async void Start()
     {
@@ -51,7 +50,7 @@ public class BombermanNicknameUI : MonoBehaviour
 
     public async void SaveNickname()
     {
-        if (saving || nicknameInput == null)
+        if (_saving || nicknameInput == null)
             return;
 
         string nickname = nicknameInput.text.Trim();
@@ -84,7 +83,7 @@ public class BombermanNicknameUI : MonoBehaviour
             return;
         }
 
-        saving = true;
+        _saving = true;
 
         try
         {
@@ -112,7 +111,7 @@ public class BombermanNicknameUI : MonoBehaviour
         }
         finally
         {
-            saving = false;
+            _saving = false;
         }
     }
 

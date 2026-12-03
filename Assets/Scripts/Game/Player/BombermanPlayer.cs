@@ -1,4 +1,5 @@
 
+using Game;
 using UnityEngine;
 using Unity.Netcode;
 using Unity.Netcode.Components;
@@ -7,13 +8,10 @@ using Unity.Netcode.Components;
 [RequireComponent(typeof(NetworkTransform))]
 public class BombermanPlayer : NetworkBehaviour
 {
-    [Header("Movement")]
     [SerializeField] private float moveSpeed = 4.5f;
+    [SerializeField] private float playerspriteWorldHeight = 0.85f;
 
-    [Header("Sprite Size")]
-    [SerializeField] private float spriteWorldHeight = 0.85f;
-
-    [Header("Controls")]
+    [Header("Keybinding")]
     [SerializeField] private KeyCode upKey = KeyCode.W;
     [SerializeField] private KeyCode downKey = KeyCode.S;
     [SerializeField] private KeyCode leftKey = KeyCode.A;
@@ -22,137 +20,102 @@ public class BombermanPlayer : NetworkBehaviour
 
     private const int FramesPerAnimation = 3;
 
-    private readonly NetworkVariable<int> playerSlot =
-        new NetworkVariable<int>(
-            0,
-            NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
-        );
+    private readonly NetworkVariable<int> _playerSlot = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-    private readonly NetworkVariable<bool> alive =
-        new NetworkVariable<bool>(
-            true,
-            NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
-        );
+    private readonly NetworkVariable<bool> _alive = new NetworkVariable<bool>(true, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-    private BombermanGame game;
+    private BombermanGame _gm;
 
-    private Vector2Int currentCell;
-    private Vector2Int moveFrom;
-    private Vector2Int moveTo;
-    private Vector2Int requestedDirection;
-    private Vector2Int lastSentDirection;
+    private Vector2Int _currentCell;
+    private Vector2Int _moveFrom;
+    private Vector2Int _moveTo;
+    private Vector2Int _requestedDirection;
+    private Vector2Int _lastSentDirection;
 
-    private bool moving;
-    private float moveTimer;
+    private bool _moving;
+    private float _moveTimer;
 
-    // Sprite animation.
-    private SpriteRenderer spriteRenderer;
-    private Transform spriteTransform;
+    private SpriteRenderer _spriteRenderer;
+    private Transform _spriteTransform;
 
-    private BombermanFacingDirection facingDirection =
-        BombermanFacingDirection.Front;
+    private BombermanFacingDirection _facingDirection = BombermanFacingDirection.Front;
 
-    private Vector3 previousAnimationPosition;
+    private Vector3 _previousAnimationPosition;
 
-    private bool hasPreviousPosition;
+    private bool _hasPreviousPosition;
 
-    private float animationTimer;
-    private int animationFrameIndex;
+    private float _animationTimer;
+    private int _animationFrameIndex;
 
-    public int PlayerId => playerSlot.Value + 1;
+    public int PlayerId => _playerSlot.Value + 1;
 
-    public bool IsAlive => alive.Value;
-
-    // --------------------------------------------
-    // NETWORK SPAWN
-    // --------------------------------------------
+    public bool IsAlive => _alive.Value;
 
     public override void OnNetworkSpawn()
     {
-        game = FindFirstObjectByType<BombermanGame>();
+        _gm = FindFirstObjectByType<BombermanGame>();
 
-        playerSlot.OnValueChanged += OnPlayerSlotChanged;
-        alive.OnValueChanged += OnAliveChanged;
+        _playerSlot.OnValueChanged += OnPlayerSlotChanged;
+        _alive.OnValueChanged += OnAliveChanged;
 
         CreateVisual();
 
-        previousAnimationPosition = transform.position;
-        hasPreviousPosition = true;
+        _previousAnimationPosition = transform.position;
+        _hasPreviousPosition = true;
 
         UpdateAppearance();
     }
 
     public override void OnNetworkDespawn()
     {
-        playerSlot.OnValueChanged -= OnPlayerSlotChanged;
-        alive.OnValueChanged -= OnAliveChanged;
+        _playerSlot.OnValueChanged -= OnPlayerSlotChanged;
+        _alive.OnValueChanged -= OnAliveChanged;
 
-        if (IsServer && game != null)
-            game.UnregisterPlayer(this);
+        if (IsServer && _gm != null)
+            _gm.UnregisterPlayer(this);
     }
 
-    public void ServerInitialize(
-        BombermanGame manager,
-        int slot,
-        Vector2Int spawn)
+    public void ServerInitialize(BombermanGame manager, int slot, Vector2Int spawn)
     {
         if (!IsServer)
             return;
 
-        game = manager;
-
-        playerSlot.Value = slot;
-        alive.Value = true;
-
-        currentCell = spawn;
-        moveFrom = spawn;
-        moveTo = spawn;
-
-        requestedDirection = Vector2Int.zero;
-        lastSentDirection = Vector2Int.zero;
-
-        moving = false;
-        moveTimer = 0f;
-
-        facingDirection = BombermanFacingDirection.Front;
-        animationFrameIndex = 0;
-        animationTimer = 0f;
-
-        transform.position = game.CellToWorld(spawn);
-
-        previousAnimationPosition = transform.position;
-        hasPreviousPosition = true;
-
+        _gm = manager;
+        _playerSlot.Value = slot;
+        _alive.Value = true;
+        _currentCell = spawn;
+        _moveFrom = spawn;
+        _moveTo = spawn;
+        _requestedDirection = Vector2Int.zero;
+        _lastSentDirection = Vector2Int.zero;
+        _moving = false;
+        _moveTimer = 0f;
+        _facingDirection = BombermanFacingDirection.Front;
+        _animationFrameIndex = 0;
+        _animationTimer = 0f;
+        transform.position = _gm.CellToWorld(spawn);
+        _previousAnimationPosition = transform.position;
+        _hasPreviousPosition = true;
         UpdateAppearance();
-
-        game.RegisterPlayer(this);
+        _gm.RegisterPlayer(this);
     }
-
-    // --------------------------------------------
-    // INPUT AND MOVEMENT
-    // --------------------------------------------
-
     private void Update()
     {
         if (!IsSpawned)
             return;
 
-        if (game == null)
-            game = FindFirstObjectByType<BombermanGame>();
+        if (_gm == null)
+            _gm = FindFirstObjectByType<BombermanGame>();
 
-        if (game == null)
+        if (_gm == null)
             return;
 
-        // Only the owner reads local keyboard input.
-        if (IsOwner && IsClient && IsAlive && !game.IsRoundOver)
+        if (IsOwner && IsClient && IsAlive && !_gm.IsRoundOver)
         {
             HandleInput();
         }
 
-        // Server controls actual movement.
-        if (IsServer && IsAlive && !game.IsRoundOver)
+        if (IsServer && IsAlive && !_gm.IsRoundOver)
         {
             UpdateServerMovement();
         }
@@ -162,20 +125,17 @@ public class BombermanPlayer : NetworkBehaviour
     {
         Vector2Int direction = ReadDirection();
 
-        if (direction != lastSentDirection)
+        if (direction != _lastSentDirection)
         {
-            lastSentDirection = direction;
+            _lastSentDirection = direction;
 
             if (IsServer)
             {
-                requestedDirection = direction;
+                _requestedDirection = direction;
             }
             else
             {
-                SetDirectionServerRpc(
-                    direction.x,
-                    direction.y
-                );
+                SetDirectionServerRpc(direction.x, direction.y);
             }
         }
 
@@ -183,7 +143,7 @@ public class BombermanPlayer : NetworkBehaviour
         {
             if (IsServer)
             {
-                game.TryPlaceBomb(this, GetOccupiedCell());
+                _gm.TryPlaceBomb(this, GetOccupiedCell());
             }
             else
             {
@@ -210,10 +170,7 @@ public class BombermanPlayer : NetworkBehaviour
     }
 
     [ServerRpc]
-    private void SetDirectionServerRpc(
-        int x,
-        int y,
-        ServerRpcParams rpcParams = default)
+    private void SetDirectionServerRpc(int x, int y, ServerRpcParams rpcParams = default)
     {
         if (rpcParams.Receive.SenderClientId != OwnerClientId)
             return;
@@ -221,154 +178,106 @@ public class BombermanPlayer : NetworkBehaviour
         if (Mathf.Abs(x) + Mathf.Abs(y) > 1)
             return;
 
-        requestedDirection = new Vector2Int(x, y);
+        _requestedDirection = new Vector2Int(x, y);
     }
 
     [ServerRpc]
-    private void PlaceBombServerRpc(
-        ServerRpcParams rpcParams = default)
+    private void PlaceBombServerRpc(ServerRpcParams rpcParams = default)
     {
         if (rpcParams.Receive.SenderClientId != OwnerClientId)
             return;
 
-        if (!IsAlive || game == null)
+        if (!IsAlive || _gm == null)
             return;
 
-        game.TryPlaceBomb(this, GetOccupiedCell());
+        _gm.TryPlaceBomb(this, GetOccupiedCell());
     }
 
     private void UpdateServerMovement()
     {
-        if (moving)
+        if (_moving)
         {
-            moveTimer += Time.deltaTime;
-
-            float duration = game.CellSize / moveSpeed;
-
-            float progress = Mathf.Clamp01(
-                moveTimer / duration
-            );
-
-            transform.position = Vector3.Lerp(
-                game.CellToWorld(moveFrom),
-                game.CellToWorld(moveTo),
-                progress
-            );
+            _moveTimer += Time.deltaTime;
+            float duration = _gm.CellSize / moveSpeed;
+            float progress = Mathf.Clamp01(_moveTimer / duration);
+            transform.position = Vector3.Lerp(_gm.CellToWorld(_moveFrom), _gm.CellToWorld(_moveTo), progress);
 
             if (progress >= 1f)
             {
-                currentCell = moveTo;
-
-                transform.position =
-                    game.CellToWorld(currentCell);
-
-                moving = false;
+                _currentCell = _moveTo;
+                transform.position = _gm.CellToWorld(_currentCell);
+                _moving = false;
             }
         }
 
-        if (!moving && requestedDirection != Vector2Int.zero)
+        if (!_moving && _requestedDirection != Vector2Int.zero)
         {
-            Vector2Int target =
-                currentCell + requestedDirection;
+            Vector2Int target = _currentCell + _requestedDirection;
 
-            if (game.CanEnterCell(target))
+            if (_gm.CanEnterCell(target))
             {
-                moveFrom = currentCell;
-                moveTo = target;
-
-                moveTimer = 0f;
-                moving = true;
+                _moveFrom = _currentCell;
+                _moveTo = target;
+                _moveTimer = 0f;
+                _moving = true;
             }
         }
     }
 
     public Vector2Int GetOccupiedCell()
     {
-        if (game == null)
-            return currentCell;
+        if (_gm == null)
+            return _currentCell;
 
-        return game.WorldToCell(transform.position);
+        return _gm.WorldToCell(transform.position);
     }
-
-    // --------------------------------------------
-    // PLAYER DEATH
-    // --------------------------------------------
-
+    
     public void Die()
     {
         if (!IsServer || !IsAlive)
             return;
-
-        alive.Value = false;
-
-        requestedDirection = Vector2Int.zero;
-        moving = false;
-
-        game.OnPlayerDied(this);
+        
+        _alive.Value = false;
+        _requestedDirection = Vector2Int.zero;
+        _moving = false;
+        _gm.OnPlayerDied(this);
     }
-
-    // --------------------------------------------
-    // SPRITE CREATION
-    // --------------------------------------------
-
+    
     private void CreateVisual()
     {
-        GameObject visual = new GameObject("Sprite Visual");
-
+        GameObject visual = new GameObject("VisualSprite_Player");
         visual.transform.SetParent(transform, false);
-
-        spriteTransform = visual.transform;
-
-        spriteRenderer =
-            visual.AddComponent<SpriteRenderer>();
-
-        spriteRenderer.sortingOrder = 10;
-
+        _spriteTransform = visual.transform;
+        _spriteRenderer = visual.AddComponent<SpriteRenderer>();
+        _spriteRenderer.sortingOrder = 10;
         visual.AddComponent<SpriteBillboard>();
-
         UpdateAppearance();
     }
 
     private void UpdateAppearance()
     {
-        if (spriteRenderer == null || game == null)
+        if (_spriteRenderer == null || _gm == null)
             return;
 
-        Sprite selectedSprite =
-            game.GetPlayerAnimationFrame(
-                playerSlot.Value,
-                facingDirection,
-                animationFrameIndex
-            );
+        Sprite selectedSprite = _gm.GetPlayerAnimationFrame(_playerSlot.Value,_facingDirection, _animationFrameIndex);
 
-        if (spriteRenderer.sprite != selectedSprite)
+        if (_spriteRenderer.sprite != selectedSprite)
         {
-            spriteRenderer.sprite = selectedSprite;
-
+            _spriteRenderer.sprite = selectedSprite;
+            
             if (selectedSprite != null)
             {
-                float originalHeight =
-                    selectedSprite.bounds.size.y;
-
+                float originalHeight = selectedSprite.bounds.size.y;
                 if (originalHeight > 0.0001f)
                 {
-                    float scale =
-                        spriteWorldHeight / originalHeight;
-
-                    spriteTransform.localScale =
-                        Vector3.one * scale;
-
-                    spriteTransform.localPosition =
-                        new Vector3(
-                            0f,
-                            spriteWorldHeight * 0.5f,
-                            0f
-                        );
+                    float scale = playerspriteWorldHeight / originalHeight;
+                    _spriteTransform.localScale = Vector3.one * scale;
+                    _spriteTransform.localPosition = new Vector3(0f, playerspriteWorldHeight * 0.5f, 0f);
                 }
             }
         }
 
-        spriteRenderer.enabled = IsAlive;
+        _spriteRenderer.enabled = IsAlive;
     }
 
     private void OnPlayerSlotChanged(int oldValue, int newValue)
@@ -380,108 +289,86 @@ public class BombermanPlayer : NetworkBehaviour
     {
         UpdateAppearance();
     }
-
-    // --------------------------------------------
-    // ANIMATION
-    // --------------------------------------------
-
+    
     private void LateUpdate()
     {
-        if (!IsSpawned || spriteRenderer == null)
+        if (!IsSpawned || _spriteRenderer == null)
             return;
 
-        if (game == null)
-            game = FindFirstObjectByType<BombermanGame>();
+        if (_gm == null)
+            _gm = FindFirstObjectByType<BombermanGame>();
 
-        if (game == null)
+        if (_gm == null)
             return;
 
         if (!IsAlive)
         {
-            spriteRenderer.enabled = false;
-            previousAnimationPosition = transform.position;
+            _spriteRenderer.enabled = false;
+            _previousAnimationPosition = transform.position;
             return;
         }
 
         Vector3 currentPosition = transform.position;
 
-        if (!hasPreviousPosition)
+        if (!_hasPreviousPosition)
         {
-            previousAnimationPosition = currentPosition;
-            hasPreviousPosition = true;
+            _previousAnimationPosition = currentPosition;
+            _hasPreviousPosition = true;
             UpdateAppearance();
             return;
         }
 
-        Vector3 delta =
-            currentPosition - previousAnimationPosition;
+        Vector3 delta = currentPosition - _previousAnimationPosition;
 
-        previousAnimationPosition = currentPosition;
+        _previousAnimationPosition = currentPosition;
 
-        Vector2 movementDelta =
-            new Vector2(delta.x, delta.z);
+        Vector2 movementDelta = new Vector2(delta.x, delta.z);
 
-        bool isMoving =
-            movementDelta.sqrMagnitude > 0.0000005f;
+        bool isMoving = movementDelta.sqrMagnitude > 0.0000005f;
 
-        int previousFrame = animationFrameIndex;
+        int previousFrame = _animationFrameIndex;
 
-        BombermanFacingDirection previousDirection =
-            facingDirection;
+        BombermanFacingDirection previousDirection = _facingDirection;
 
         if (isMoving)
         {
-            // Determine the direction from actual replicated movement.
             if (Mathf.Abs(delta.x) > Mathf.Abs(delta.z))
             {
-                facingDirection = delta.x > 0f
+                _facingDirection = delta.x > 0f
                     ? BombermanFacingDirection.Right
                     : BombermanFacingDirection.Left;
             }
             else
             {
-                facingDirection = delta.z > 0f
+                _facingDirection = delta.z > 0f
                     ? BombermanFacingDirection.Back
                     : BombermanFacingDirection.Front;
             }
 
-            // Start the animation from frame zero when direction changes.
-            if (facingDirection != previousDirection)
+            if (_facingDirection != previousDirection)
             {
-                animationFrameIndex = 0;
-                animationTimer = 0f;
+                _animationFrameIndex = 0;
+                _animationTimer = 0f;
             }
 
-            animationTimer += Time.deltaTime;
+            _animationTimer += Time.deltaTime;
 
-            float frameDuration =
-                1f / game.PlayerAnimationFPS;
+            float frameDuration = 1f / _gm.PlayerAnimationFPS;
 
-            if (animationTimer >= frameDuration)
+            if (_animationTimer >= frameDuration)
             {
-                int framesToAdvance =
-                    Mathf.FloorToInt(animationTimer / frameDuration);
-
-                animationTimer -=
-                    framesToAdvance * frameDuration;
-
-                animationFrameIndex =
-                    (animationFrameIndex + framesToAdvance)
-                    % FramesPerAnimation;
+                int framesToAdvance = Mathf.FloorToInt(_animationTimer / frameDuration);
+                _animationTimer -= framesToAdvance * frameDuration;
+                _animationFrameIndex = (_animationFrameIndex + framesToAdvance) % FramesPerAnimation;
             }
         }
         else
         {
-            // First frame is our idle pose.
-            animationFrameIndex = 0;
-            animationTimer = 0f;
+            _animationFrameIndex = 0;
+            _animationTimer = 0f;
         }
 
-        if (previousFrame != animationFrameIndex ||
-            previousDirection != facingDirection ||
-            spriteRenderer.sprite == null)
-        {
+        if (previousFrame != _animationFrameIndex || previousDirection != _facingDirection || _spriteRenderer.sprite == null)
             UpdateAppearance();
-        }
     }
 }

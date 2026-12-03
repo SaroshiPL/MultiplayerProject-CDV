@@ -1,26 +1,25 @@
 using UnityEngine;
 
-public class SpriteBillboard : MonoBehaviour
+namespace Game
 {
-    private Camera targetCamera;
-
-    private void LateUpdate()
+    public class SpriteBillboard : MonoBehaviour
     {
-        if (targetCamera == null)
-            targetCamera = Camera.main;
+        private Camera _targetCamera;
 
-        if (targetCamera == null)
-            return;
+        private void LateUpdate()
+        {
+            if (_targetCamera == null)
+                _targetCamera = Camera.main;
 
-        Vector3 direction =
-            targetCamera.transform.position - transform.position;
+            if (_targetCamera == null)
+                return;
 
-        if (direction.sqrMagnitude < 0.0001f)
-            return;
+            Vector3 direction = _targetCamera.transform.position - transform.position;
 
-        transform.rotation = Quaternion.LookRotation(
-            direction,
-            Vector3.up
-        );
+            if (direction.sqrMagnitude < 0.0001f)
+                return;
+
+            transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+        }
     }
 }
